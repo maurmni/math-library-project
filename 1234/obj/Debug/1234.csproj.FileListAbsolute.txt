@@ -1,0 +1,6 @@
+C:\Users\ylava\source\repos\1234\1234\bin\Debug\1234.dll
+C:\Users\ylava\source\repos\1234\1234\bin\Debug\1234.pdb
+C:\Users\ylava\source\repos\1234\1234\obj\Debug\1234.csproj.AssemblyReference.cache
+C:\Users\ylava\source\repos\1234\1234\obj\Debug\1234.csproj.CoreCompileInputs.cache
+C:\Users\ylava\source\repos\1234\1234\obj\Debug\1234.dll
+C:\Users\ylava\source\repos\1234\1234\obj\Debug\1234.pdb

@@ -1,0 +1,10 @@
+C:\Users\ylava\source\repos\1234\ConsoleApp1\bin\Debug\ConsoleApp1.exe.config
+C:\Users\ylava\source\repos\1234\ConsoleApp1\bin\Debug\ConsoleApp1.exe
+C:\Users\ylava\source\repos\1234\ConsoleApp1\bin\Debug\ConsoleApp1.pdb
+C:\Users\ylava\source\repos\1234\ConsoleApp1\bin\Debug\1234.dll
+C:\Users\ylava\source\repos\1234\ConsoleApp1\bin\Debug\1234.pdb
+C:\Users\ylava\source\repos\1234\ConsoleApp1\obj\Debug\ConsoleApp1.csproj.AssemblyReference.cache
+C:\Users\ylava\source\repos\1234\ConsoleApp1\obj\Debug\ConsoleApp1.csproj.CoreCompileInputs.cache
+C:\Users\ylava\source\repos\1234\ConsoleApp1\obj\Debug\ConsoleA.CB28C8CC.Up2Date
+C:\Users\ylava\source\repos\1234\ConsoleApp1\obj\Debug\ConsoleApp1.exe
+C:\Users\ylava\source\repos\1234\ConsoleApp1\obj\Debug\ConsoleApp1.pdb
