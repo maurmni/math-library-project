@@ -1,183 +1,177 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
 namespace MathLibrary
 {
+    /// <summary>
+    /// Высокооптимизированный математический калькулятор
+    /// </summary>
     public static class Calculator
     {
+        // математические константы
+        private const double EPSILON = 1e-12;
+        private const int MAX_FACTORIAL = 20;
+        private const double PI = 3.1415926535897931;
+        private const double PI_TIMES_2 = 6.2831853071795862;
 
-        // математические константы для точных сравнений
-        private const double eps = 1e-12;
-        private const int max_factorial = 20;
-        private const double max_reas = 1e+100;
+        // константы для конвертации температур
+        private const double C_TO_F_RATIO = 1.8;    // 9/5
+        private const double F_TO_C_RATIO = 0.5555555555555556; // 5/9
+        private const double ABSOLUTE_ZERO_C = -273.15;
+        private const double ABSOLUTE_ZERO_F = -459.67;
 
-        // кэш факториалов для мгновенного доступа (O(1) вместо O(n))
-        private static readonly long[] _factorialCache = PrecomputeFactorials();
-
-        // кэш малых простых чисел для быстрой проверки
-        private static readonly HashSet<int> _smallPrimes = new HashSet<int>
+        // предвычисленные факториалы
+        private static readonly long[] Factorials =
         {
-            2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37
+            1L, 1L, 2L, 6L, 24L, 120L, 720L, 5040L, 40320L, 362880L, 3628800L,
+            39916800L, 479001600L, 6227020800L, 87178291200L, 1307674368000L,
+            20922789888000L, 355687428096000L, 6402373705728000L, 121645100408832000L,
+            2432902008176640000L
         };
+
+        private const ulong PRIME_MASK = 0x28208A20A08A28AC;
 
         public static double Add(double a, double b)
         {
-            ValidateNumber(a, nameof(a));
-            ValidateNumber(b, nameof(b));
-
             return a + b;
         }
 
-        public static double Subtract(double a, double b)
-        {
-            ValidateNumber(a, nameof(a));
-            ValidateNumber(b, nameof(b));
+        public static double Subtract(double a, double b) => a - b;
 
-            return a - b;
-        }
-        
-        public static double Multiply(double a, double b)
-        {
-            ValidateNumber(a, nameof(a));
-            ValidateNumber(b, nameof(b));
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double Multiply(double a, double b) => a * b;
 
-            // быстрая проверка на потенциальное переполнение
-            if (a != 0 && b != 0 && Math.Abs(a) > double.MaxValue / Math.Abs(b))
-                throw new OverflowException("Результат умножения превышает допустимый диапазон");
-
-            return a * b;
-        }
-
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Divide(double a, double b)
         {
-            ValidateNumber(a, nameof(a));
-            ValidateNumber(b, nameof(b));
-
-            // использование eps для численно стабильной проверки на ноль
-            if (Math.Abs(b) < eps)
-            {
-                if (Math.Abs(a) < eps)
-                    throw new InvalidOperationException("Результат деления 0/0 неопределен");
-
-                throw new DivideByZeroException(
-                    a > 0 ? "Деление положительного числа на ноль" : "Деление отрицательного числа на ноль");
-            }
-
+            // проверка деления на ноль
+            if (b == 0) throw new DivideByZeroException("Деление на ноль");
             return a / b;
+        }
+
+        public static double CircleArea(double radius)
+        {
+            if (radius < 0) throw new ArgumentException("Радиус не может быть отрицательным");
+            return PI * radius * radius;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double CircleCircumference(double radius)
+        {
+            if (radius < 0) throw new ArgumentException("Радиус не может быть отрицательным");
+            return PI_TIMES_2 * radius;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double Hypotenuse(double a, double b)
+        {
+            if (a < 0 || b < 0) throw new ArgumentException("Катеты не могут быть отрицательными");
+            return Math.Sqrt(a * a + b * b);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double RightTriangleArea(double a, double b)
+        {
+            if (a < 0 || b < 0) throw new ArgumentException("Катеты не могут быть отрицательными");
+            return (a * b) * 0.5; // умножение на 0.5 быстрее деления на 2
+        }
+
+        public static double CelsiusToFahrenheit(double celsius)
+        {
+            if (celsius < ABSOLUTE_ZERO_C) throw new ArgumentException("Температура ниже абсолютного нуля");
+            return (celsius * C_TO_F_RATIO) + 32.0;
+        }
+
+        public static double FahrenheitToCelsius(double fahrenheit)
+        {
+            if (fahrenheit < ABSOLUTE_ZERO_F) throw new ArgumentException("Температура ниже абсолютного нуля");
+            return (fahrenheit - 32.0) * F_TO_C_RATIO;
+        }
+
+        public static double CelsiusToKelvin(double celsius)
+        {
+            if (celsius < ABSOLUTE_ZERO_C) throw new ArgumentException("Температура ниже абсолютного нуля");
+            return celsius + 273.15;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double KelvinToCelsius(double kelvin)
+        {
+            if (kelvin < 0) throw new ArgumentException("Температура в Кельвинах не может быть отрицательной");
+            return kelvin - 273.15;
+        }
+
+        public static double FahrenheitToKelvin(double fahrenheit)
+        {
+            // оптимизированная прямая конвертация без промежуточных вызовов
+            if (fahrenheit < ABSOLUTE_ZERO_F) throw new ArgumentException("Температура ниже абсолютного нуля");
+            return (fahrenheit - 32.0) * F_TO_C_RATIO + 273.15;
+        }
+
+        public static double KelvinToFahrenheit(double kelvin)
+        {
+            if (kelvin < 0) throw new ArgumentException("Температура в Кельвинах не может быть отрицательной");
+            return (kelvin - 273.15) * C_TO_F_RATIO + 32.0;
         }
 
         public static bool IsPrime(int n)
         {
             if (n < 2) return false;
+            if (n == 2 || n == 3) return true;
+            if ((n & 1) == 0) return false; // проверка четности
 
-            // проверка четности
-            if (n != 2 && (n & 1) == 0) return false;
-            if (n <= 37) return _smallPrimes.Contains(n);
+            // проверка малых чисел через битовую маску
+            if (n < 64) return ((PRIME_MASK >> n) & 1) == 1;
 
-            // проверка делителей (только нечетные числа до корень n)
+            // проверка делителей
+            if (n % 3 == 0) return false;
+
             int limit = (int)Math.Sqrt(n);
-            for (int i = 3; i <= limit; i += 2)
+            for (int i = 5; i <= limit; i += 6)
             {
-                if (n % i == 0) return false;
+                if (n % i == 0 || n % (i + 2) == 0)
+                    return false;
             }
-
             return true;
         }
-
         public static double Power(double number, double power)
         {
-            ValidateNumber(number, nameof(number));
-            ValidateNumber(power, nameof(power));
-
             // обработка частных случаев
-            if (Math.Abs(number) < eps)
-            {
-                if (power <= 0)
-                    throw new ArgumentException("Ноль нельзя возводить в неположительную степень");
-                return 0;
-            }
+            if (power == 0) return 1.0;
+            if (power == 1) return number;
+            if (power == 2) return number * number;
+            if (number == 0) return power > 0 ? 0 : throw new ArgumentException("Ноль в отрицательной степени");
 
-            if (Math.Abs(power) < eps) return 1; // x^0 = 1
-            if (Math.Abs(power - 1) < eps) return number; // x^1 = x
-            if (Math.Abs(power - 2) < eps) return number * number; // x^2 
-
-            // проверка для отрицательного основания и дробной степени
-            if (number < 0 && Math.Abs(power - Math.Truncate(power)) > eps)
-                throw new ArgumentException("Отрицательное число нельзя возводить в дробную степень");
-
-            try
-            {
-                return Math.Pow(number, power);
-            }
-            catch (OverflowException)
-            {
-                throw new OverflowException($"Результат возведения {number} в степень {power} превышает диапазон");
-            }
+            return Math.Pow(number, power);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Factorial(int n)
         {
-            if (n < 0)
-                throw new ArgumentOutOfRangeException(nameof(n), n,
-                    "Факториал определен только для неотрицательных чисел");
+            if (n < 0 || n > MAX_FACTORIAL)
+                throw new ArgumentOutOfRangeException($"n должно быть от 0 до {MAX_FACTORIAL}");
 
-            if (n > max_factorial)
-                throw new ArgumentOutOfRangeException(nameof(n), n,
-                    $"Факториал для n > {max_factorial} вызывает переполнение");
-
-            return _factorialCache[n];
+            return Factorials[n];
         }
 
-        public static bool SolveQuadratic(double a, double b, double c, out double? x1, out double? x2)
+        public static bool SolveQuadratic(double a, double b, double c, out double x1, out double x2)
         {
-            x1 = null;
-            x2 = null;
+            x1 = x2 = double.NaN;
 
-            ValidateNumber(a, nameof(a));
-            ValidateNumber(b, nameof(b));
-            ValidateNumber(c, nameof(c));
+            if (a == 0) throw new ArgumentException("Коэффициент a не может быть нулевым");
 
-            // проверка на линейное уравнение
-            if (Math.Abs(a) < eps)
-            {
-                throw new ArgumentException(
-                    "Коэффициент 'a' не может быть нулевым для квадратного уравнения. " +
-                    $"Получено: a={a}, b={b}, c={c}");
-            }
-
-            // проверка на диапазон коэффициентов
-            if (Math.Abs(a) < 1e-100 || Math.Abs(b) > max_reas || Math.Abs(c) > max_reas)
-            {
-                throw new ArgumentException("Коэффициенты выходят за пределы разумного диапазона для вычислений");
-            }
-
-            // вычисление дискриминанта с учетом численной стабильности
             double discriminant = b * b - 4 * a * c;
 
-            // учет погрешности вычислений с помощью eps
-            if (discriminant < -eps)
+            if (discriminant < 0) return false;
+            if (discriminant == 0)
             {
-                return false; // действительных корней нет
+                x1 = x2 = -b / (2 * a);
+                return true;
             }
 
-            if (Math.Abs(discriminant) < eps)
-            {
-                // один корень (дискриминант ≈ 0)
-                double root = -b / (2 * a);
-                if (IsValidRoot(root))
-                {
-                    x1 = root;
-                    x2 = root;
-                    return true;
-                }
-                return false;
-            }
-
-            // два корня - стабильная формулу
             double sqrtD = Math.Sqrt(discriminant);
 
-            // выбор формулы в зависимости от знака b для улучшения численной стабильности
+            // численно стабильная формула
             if (b >= 0)
             {
                 x1 = (-b - sqrtD) / (2 * a);
@@ -189,66 +183,34 @@ namespace MathLibrary
                 x2 = (-b + sqrtD) / (2 * a);
             }
 
-            // проверка корректности вычисленных корней
-            if (IsValidRoot(x1.Value) && IsValidRoot(x2.Value))
-            {
-                return true;
-            }
-
-            x1 = null;
-            x2 = null;
-            return false;
+            return true;
         }
 
-        // вычисление квадратного корня с улучшенной валидацией
         public static double SquareRoot(double number)
         {
-            ValidateNumber(number, nameof(number));
-
-            if (number < 0)
-                throw new ArgumentOutOfRangeException(nameof(number), number,
-                    "Квадратный корень из отрицательного числа не поддерживается");
-
-            // проверка частных случаев
-            if (Math.Abs(number) < eps) return 0;
-            if (Math.Abs(number - 1) < eps) return 1;
-
+            if (number < 0) throw new ArgumentException("Число не может быть отрицательным");
             return Math.Sqrt(number);
         }
 
-        private static void ValidateNumber(double number, string paramName)
+        public static double Distance(double x1, double y1, double x2, double y2)
         {
-            if (double.IsNaN(number))
-                throw new ArgumentException($"{paramName} не является числом", paramName);
-
-            if (double.IsInfinity(number))
-                throw new ArgumentException($"{paramName} является бесконечностью", paramName);
+            double dx = x2 - x1;
+            double dy = y2 - y1;
+            return Math.Sqrt(dx * dx + dy * dy);
         }
 
-        private static bool IsValidRoot(double root)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double RectangleArea(double width, double height)
         {
-            return !double.IsInfinity(root) && !double.IsNaN(root);
+            if (width < 0 || height < 0) throw new ArgumentException("Размеры не могут быть отрицательными");
+            return width * height;
         }
 
-        private static long[] PrecomputeFactorials()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static double TriangleArea(double baseLength, double height)
         {
-            var factorials = new long[max_factorial + 1];
-            factorials[0] = 1;
-
-            try
-            {
-                for (int i = 1; i <= max_factorial; i++)
-                {
-                    factorials[i] = checked(factorials[i - 1] * i);
-                }
-            }
-            catch (OverflowException)
-            {
-                throw new InvalidOperationException("Ошибка при создании кэша факториалов");
-            }
-
-            return factorials;
+            if (baseLength < 0 || height < 0) throw new ArgumentException("Размеры не могут быть отрицательными");
+            return (baseLength * height) * 0.5;
         }
-
     }
 }
