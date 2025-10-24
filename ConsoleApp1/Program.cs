@@ -50,7 +50,7 @@ namespace ConsoleApp1
             }
             Console.WriteLine();
 
-            Console.WriteLine($"\nВозведение в степень: {x} ^ {y} = {Calculator.Power(x,y)}");
+            Console.WriteLine($"\nВозведение в степень: {x} ^ {y} = {Calculator.Power(x,y)}"); 
             try
             {
                 Calculator.Power(x, y); 
