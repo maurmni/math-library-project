@@ -8,17 +8,14 @@ namespace ConsoleApp1
     {
         static void Main(string[] args)
         {
-            Console.WriteLine("=== ОПТИМИЗИРОВАННАЯ МАТЕМАТИЧЕСКАЯ БИБЛИОТЕКА ===\n");
+            Console.WriteLine("=== РАСШИРЕННАЯ МАТЕМАТИЧЕСКАЯ БИБЛИОТЕКА ===\n");
 
-            // демонстрация производительности с замерами времени
+            MeasurePerformance("Геометрические вычисления", TestGeometryFunctions);
+            MeasurePerformance("Конвертация температур", TestTemperatureConversions);
             MeasurePerformance("Базовые операции", TestBasicOperations);
             MeasurePerformance("Проверка простых чисел", TestPrimeNumbers);
-            MeasurePerformance("Вычисление факториалов", TestFactorial);
-            MeasurePerformance("Возведение в степень", TestPowerOperations);
-            MeasurePerformance("Квадратные уравнения", TestQuadraticEquations);
-            MeasurePerformance("Граничные случаи", TestEdgeCases);
 
-            Console.WriteLine("\nНажмите любую клавишу для выхода");
+            Console.WriteLine("\nНажмите любую клавишу для выхода...");
             Console.ReadKey();
         }
 
@@ -34,126 +31,116 @@ namespace ConsoleApp1
             Console.WriteLine($"Выполнено за {timer.Elapsed.TotalMilliseconds:F3} мс\n");
         }
 
-        static void TestBasicOperations()
+        static void TestGeometryFunctions()
         {
-            double x = 10, y = 4;
+            Console.WriteLine("ГЕОМЕТРИЧЕСКИЕ ВЫЧИСЛЕНИЯ\n");
 
-            Console.WriteLine($"Сложение: {x} + {y} = {Calculator.Add(x, y)}");
-            Console.WriteLine($"Вычитание: {x} - {y} = {Calculator.Subtract(x, y)}");
-            Console.WriteLine($"Умножение: {x} × {y} = {Calculator.Multiply(x, y)}");
-            Console.WriteLine($"Деление: {x} / {y} = {Calculator.Divide(x, y)}");
+            // тестирование площади круга
+            double[] radii = { 0, 1, 5, 10, 2.5 };
+            foreach (double radius in radii)
+            {
+                double area = Calculator.CircleArea(radius);
+                double circumference = Calculator.CircleCircumference(radius);
+                Console.WriteLine($"Круг r={radius}: Площадь = {area:F2}, Длина окружности = {circumference:F2}");
+            }
 
-            // тест обработки ошибок
+            Console.WriteLine();
+
+            // тестирование гипотенузы и площади треугольников
+            var triangles = new (double a, double b)[]
+            {
+                (3, 4),     // Классический треугольник 3-4-5
+                (6, 8),     // Увеличенный 3-4-5
+                (1, 1),     // Равнобедренный
+                (5, 12)     // Треугольник 5-12-13
+            };
+
+            foreach (var (a, b) in triangles)
+            {
+                double hypotenuse = Calculator.Hypotenuse(a, b);
+                double area = Calculator.RightTriangleArea(a, b);
+                Console.WriteLine($"Треугольник {a}*{b}: Гипотенуза = {hypotenuse:F2}, Площадь = {area:F2}");
+            }
+
+            // Тест обработки ошибок
             try
             {
-                Calculator.Divide(5, 0);
+                Calculator.CircleArea(-5);
             }
-            catch (DivideByZeroException ex)
+            catch (ArgumentOutOfRangeException ex)
             {
-                Console.WriteLine($"Обработка ошибки: {ex.Message}");
+                Console.WriteLine($"\nОшибка: {ex.Message}");
             }
+        }
+
+        static void TestTemperatureConversions()
+        {
+            Console.WriteLine("КОНВЕРТАЦИЯ ТЕМПЕРАТУР\n");
+
+            // тестирование конвертации Цельсий ↔ Фаренгейт
+            double[] celsiusTemps = { -40, -20, 0, 20, 37, 100 };
+            Console.WriteLine("Цельсий в Фаренгейт:");
+            foreach (double celsius in celsiusTemps)
+            {
+                double fahrenheit = Calculator.CelsiusToFahrenheit(celsius);
+                Console.WriteLine($"  {celsius,6:##0.0}°C = {fahrenheit,6:##0.0}°F");
+            }
+
+            Console.WriteLine("\nФаренгейт в Цельсий:");
+            double[] fahrenheitTemps = { -40, 0, 32, 68, 98.6, 212 };
+            foreach (double fahrenheit in fahrenheitTemps)
+            {
+                double celsius = Calculator.FahrenheitToCelsius(fahrenheit);
+                Console.WriteLine($"  {fahrenheit,6:##0.0}°F = {celsius,6:##0.0}°C");
+            }
+
+            Console.WriteLine("\nЦельсий в Кельвин:");
+            double[] kelvinTests = { -273.15, -100, 0, 25, 100 };
+            foreach (double celsius in kelvinTests)
+            {
+                try
+                {
+                    double kelvin = Calculator.CelsiusToKelvin(celsius);
+                    Console.WriteLine($"  {celsius,8:##0.00}°C = {kelvin,8:##0.00}K");
+                }
+                catch (ArgumentOutOfRangeException ex)
+                {
+                    Console.WriteLine($"  {celsius,8:##0.00}°C = {ex.Message}");
+                }
+            }
+
+            // демонстрация полного цикла конвертации
+            Console.WriteLine("\nПолный цикл конвертации:");
+            double originalCelsius = 25.0;
+            double toFahrenheit = Calculator.CelsiusToFahrenheit(originalCelsius);
+            double toKelvin = Calculator.CelsiusToKelvin(originalCelsius);
+            double backToCelsius = Calculator.FahrenheitToCelsius(toFahrenheit);
+
+            Console.WriteLine($"{originalCelsius}°C → {toFahrenheit:##0.0}°F → {backToCelsius:##0.0}°C");
+            Console.WriteLine($"{originalCelsius}°C → {toKelvin:##0.2}K");
+        }
+
+        static void TestBasicOperations()
+        {
+            Console.WriteLine("БАЗОВЫЕ МАТЕМАТИЧЕСКИЕ ОПЕРАЦИИ\n");
+
+            double x = 15, y = 3;
+            Console.WriteLine($"{x} + {y} = {Calculator.Add(x, y)}");
+            Console.WriteLine($"{x} - {y} = {Calculator.Subtract(x, y)}");
+            Console.WriteLine($"{x} × {y} = {Calculator.Multiply(x, y)}");
+            Console.WriteLine($"{x} ÷ {y} = {Calculator.Divide(x, y)}");
+            Console.WriteLine($"{x} ^ {y} = {Calculator.Power(x, y)}");
         }
 
         static void TestPrimeNumbers()
         {
-            int[] numbers = { 1, 2, 3, 4, 17, 25, 97, 100, 101, 9973 };
+            Console.WriteLine("ПРОВЕРКА ПРОСТЫХ ЧИСЕЛ\n");
 
+            int[] numbers = { 2, 3, 4, 17, 25, 97, 100, 101 };
             foreach (int number in numbers)
             {
                 bool isPrime = Calculator.IsPrime(number);
-                Console.WriteLine($"Число {number,4} → {(isPrime ? "Простое" : "Составное")}");
-            }
-        }
-
-        static void TestFactorial()
-        {
-            // демонстрация быстрого доступа через кэш
-            for (int i = 0; i <= 10; i += 2)
-            {
-                long result = Calculator.Factorial(i);
-                Console.WriteLine($"{i,2}! = {result,19}");
-            }
-
-            // тест граничных значений
-            try
-            {
-                Calculator.Factorial(25);
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                Console.WriteLine($"Граничное значение: {ex.Message}");
-            }
-        }
-
-        static void TestPowerOperations()
-        {
-            var tests = new (double num, double pow)[]
-            {
-                (2, 3), // обычное возведение
-                (5, 0), // нулевая степень
-                (16, 0.5), // квадратный корень
-                (10, -2), // отрицательная степень
-                (2, 10) // степень 10
-            };
-
-            foreach (var (num, pow) in tests)
-            {
-                double result = Calculator.Power(num, pow);
-                Console.WriteLine($"{num,4} ^ {pow,5} = {result,15:F6}");
-            }
-        }
-
-        static void TestQuadraticEquations()
-        {
-            var equations = new (double a, double b, double c, string desc)[]
-            {
-                (1, -3, 2, "x² - 3x + 2 = 0"), // два корня
-                (1, -4, 4, "x² - 4x + 4 = 0"), // один корень
-                (1, 0, 1, "x² + 1 = 0"), // нет корней
-                (2, -11, 12, "2x² - 11x + 12 = 0") // два корня
-            };
-
-            foreach (var (a, b, c, desc) in equations)
-            {
-                bool hasRoots = Calculator.SolveQuadratic(a, b, c, out double? x1, out double? x2);
-                Console.WriteLine($"{desc,-25} → {FormatQuadraticResult(hasRoots, x1, x2)}");
-            }
-        }
-
-        static string FormatQuadraticResult(bool hasRoots, double? x1, double? x2)
-        {
-            if (!hasRoots) return "Нет действительных корней";
-            if (Math.Abs(x1.Value - x2.Value) < 1e-10)
-                return $"x = {x1:F4}";
-            return $"x₁ = {x1:F4}, x₂ = {x2:F4}";
-        }
-
-        static void TestEdgeCases()
-        {
-            Console.WriteLine("Тестирование граничных случаев:");
-
-            // тест большого простого числа
-            int largePrime = 999983;
-            bool isPrime = Calculator.IsPrime(largePrime);
-            Console.WriteLine($"Большое простое число {largePrime}: {isPrime}");
-
-            try
-            {
-                Calculator.Power(0, -1);
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"Специальный случай: {ex.Message}");
-            }
-
-            // проверка квадратного корня
-            try
-            {
-                Calculator.SquareRoot(-1);
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                Console.WriteLine($"Корень из отрицательного: {ex.Message}");
+                Console.WriteLine($"{number,4} → {(isPrime ? "Простое" : "Составное")}");
             }
         }
     }
