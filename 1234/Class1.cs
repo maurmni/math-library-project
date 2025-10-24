@@ -1,108 +1,109 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Runtime.CompilerServices;
 
-namespace _1234
+namespace MathLibrary
 {
-    public class Calculator
+    public static class Calculator
     {
-        public static double Add(double a, double b) //сложение 
-        {
-            // проверка на не числа
-            if (double.IsNaN(a) || double.IsNaN(b))
-                throw new ArgumentException("Один или оба аргумента не являются числами (NaN)");
 
-            if (double.IsInfinity(a) || double.IsInfinity(b))
-                throw new ArgumentException("Один или оба аргумента являются бесконечностью");
+        // математические константы для точных сравнений
+        private const double eps = 1e-12;
+        private const int max_factorial = 20;
+        private const double max_reas = 1e+100;
+
+        // кэш факториалов для мгновенного доступа (O(1) вместо O(n))
+        private static readonly long[] _factorialCache = PrecomputeFactorials();
+
+        // кэш малых простых чисел для быстрой проверки
+        private static readonly HashSet<int> _smallPrimes = new HashSet<int>
+        {
+            2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37
+        };
+
+        public static double Add(double a, double b)
+        {
+            ValidateNumber(a, nameof(a));
+            ValidateNumber(b, nameof(b));
 
             return a + b;
         }
 
-        public static double Subtract(double a, double b) //вычитание 
+        public static double Subtract(double a, double b)
         {
-            if (double.IsNaN(a) || double.IsNaN(b))
-                throw new ArgumentException("Один или оба аргумента не являются числами (NaN)");
-
-            if (double.IsInfinity(a) || double.IsInfinity(b))
-                throw new ArgumentException("Один или оба аргумента являются бесконечностью");
+            ValidateNumber(a, nameof(a));
+            ValidateNumber(b, nameof(b));
 
             return a - b;
         }
-
-        public static double Multiply(double a, double b) // умножение 
+        
+        public static double Multiply(double a, double b)
         {
-            if (double.IsNaN(a) || double.IsNaN(b))
-                throw new ArgumentException("Один или оба аргумента не являются числами (NaN)");
+            ValidateNumber(a, nameof(a));
+            ValidateNumber(b, nameof(b));
 
-            if (double.IsInfinity(a) || double.IsInfinity(b))
-                throw new ArgumentException("Один или оба аргумента являются бесконечностью");
-
-            // проверка на переполнение при умножении
+            // быстрая проверка на потенциальное переполнение
             if (a != 0 && b != 0 && Math.Abs(a) > double.MaxValue / Math.Abs(b))
                 throw new OverflowException("Результат умножения превышает допустимый диапазон");
 
             return a * b;
         }
 
-        public static double Divide(double a, double b) //деление 
+        public static double Divide(double a, double b)
         {
-            if (double.IsNaN(a) || double.IsNaN(b))
-                throw new ArgumentException("Один или оба аргумента не являются числами (NaN)");
+            ValidateNumber(a, nameof(a));
+            ValidateNumber(b, nameof(b));
 
-            if (double.IsInfinity(a) || double.IsInfinity(b))
-                throw new ArgumentException("Один или оба аргумента являются бесконечностью");
-
-            if (b == 0)
+            // использование eps для численно стабильной проверки на ноль
+            if (Math.Abs(b) < eps)
             {
-                if (a == 0)
+                if (Math.Abs(a) < eps)
                     throw new InvalidOperationException("Результат деления 0/0 неопределен");
-                else if (a > 0)
-                    throw new DivideByZeroException("Попытка деления положительного числа на ноль");
-                else
-                    throw new DivideByZeroException("Попытка деления отрицательного числа на ноль");
+
+                throw new DivideByZeroException(
+                    a > 0 ? "Деление положительного числа на ноль" : "Деление отрицательного числа на ноль");
             }
 
             return a / b;
         }
 
-        public static bool IsPrime(int n) //вычисление простое число или нет 
+        public static bool IsPrime(int n)
         {
-            // проверка на минимальное значение
-            if (n < 0)
-                throw new ArgumentOutOfRangeException(nameof(n), "Число для проверки на простоту не может быть отрицательным");
+            if (n < 2) return false;
 
-            if (n <= 1)
-                return false;
+            // проверка четности
+            if (n != 2 && (n & 1) == 0) return false;
+            if (n <= 37) return _smallPrimes.Contains(n);
 
-            if (n == 2 || n == 3)
-                return true;
-
-            if (n % 2 == 0 || n % 3 == 0)
-                return false;
-
-            for (int i = 5; i * i <= n; i += 6)
+            // проверка делителей (только нечетные числа до корень n)
+            int limit = (int)Math.Sqrt(n);
+            for (int i = 3; i <= limit; i += 2)
             {
-                if (n % i == 0 || n % (i + 2) == 0)
-                    return false;
+                if (n % i == 0) return false;
             }
 
             return true;
         }
 
-        public static double Power(double number, double power) //возведение в степень 
+        public static double Power(double number, double power)
         {
-            if (double.IsNaN(number) || double.IsNaN(power))
-                throw new ArgumentException("Один или оба аргумента не являются числами (NaN)");
+            ValidateNumber(number, nameof(number));
+            ValidateNumber(power, nameof(power));
 
-            if (double.IsInfinity(number) || double.IsInfinity(power))
-                throw new ArgumentException("Один или оба аргумента являются бесконечностью");
+            // обработка частных случаев
+            if (Math.Abs(number) < eps)
+            {
+                if (power <= 0)
+                    throw new ArgumentException("Ноль нельзя возводить в неположительную степень");
+                return 0;
+            }
 
-            if (number == 0 && power <= 0)
-                throw new ArgumentException("Ноль нельзя возводить в неположительную степень. Результат неопределен.");
+            if (Math.Abs(power) < eps) return 1; // x^0 = 1
+            if (Math.Abs(power - 1) < eps) return number; // x^1 = x
+            if (Math.Abs(power - 2) < eps) return number * number; // x^2 
 
-            if (number < 0 && Math.Abs(power - (int)power) > 1e-10)
+            // проверка для отрицательного основания и дробной степени
+            if (number < 0 && Math.Abs(power - Math.Truncate(power)) > eps)
                 throw new ArgumentException("Отрицательное число нельзя возводить в дробную степень");
 
             try
@@ -111,108 +112,143 @@ namespace _1234
             }
             catch (OverflowException)
             {
-                throw new OverflowException($"Результат возведения {number} в степень {power} превышает допустимый диапазон");
+                throw new OverflowException($"Результат возведения {number} в степень {power} превышает диапазон");
             }
         }
 
-        public static long Factorial(int n) // вычисление факториала 
+        public static long Factorial(int n)
         {
             if (n < 0)
-            {
                 throw new ArgumentOutOfRangeException(nameof(n), n,
-                    "Факториал определен только для неотрицательных целых чисел. " +
-                    $"Получено значение: {n}");
-            }
+                    "Факториал определен только для неотрицательных чисел");
 
-            if (n > 20)
-            {
+            if (n > max_factorial)
                 throw new ArgumentOutOfRangeException(nameof(n), n,
-                    $"Факториал для n > 20 может вызвать переполнение типа long. " +
-                    $"Максимальное допустимое значение: 20, получено: {n}");
-            }
+                    $"Факториал для n > {max_factorial} вызывает переполнение");
 
-            long result = 1;
-            try
-            {
-                for (int i = 2; i <= n; i++)
-                {
-                    result = checked(result * i); // проверка на переполнение
-                }
-            }
-            catch (OverflowException)
-            {
-                throw new OverflowException(
-                    $"Произошло переполнение при вычислении факториала для n = {n}. " +
-                    "Результат превышает максимальное значение типа long.");
-            }
-
-            return result;
+            return _factorialCache[n];
         }
 
-        public static bool SolveQuadratic(double a, double b, double c, out double? x1, out double? x2) // решение квадратных уравнений 
+        public static bool SolveQuadratic(double a, double b, double c, out double? x1, out double? x2)
         {
             x1 = null;
             x2 = null;
 
-            if (double.IsNaN(a) || double.IsNaN(b) || double.IsNaN(c))
-                throw new ArgumentException("Коэффициенты уравнения не могут быть NaN");
+            ValidateNumber(a, nameof(a));
+            ValidateNumber(b, nameof(b));
+            ValidateNumber(c, nameof(c));
 
-            if (double.IsInfinity(a) || double.IsInfinity(b) || double.IsInfinity(c))
-                throw new ArgumentException("Коэффициенты уравнения не могут быть бесконечностью");
-
-            if (a == 0)
+            // проверка на линейное уравнение
+            if (Math.Abs(a) < eps)
             {
                 throw new ArgumentException(
-                    "Коэффициент 'a' не может быть равен нулю для квадратного уравнения. " +
-                    "Это линейное уравнение, а не квадратное. " +
-                    $"Полученные коэффициенты: a={a}, b={b}, c={c}");
+                    "Коэффициент 'a' не может быть нулевым для квадратного уравнения. " +
+                    $"Получено: a={a}, b={b}, c={c}");
             }
 
-            if (Math.Abs(a) < 1e-100 || Math.Abs(b) > 1e+100 || Math.Abs(c) > 1e+100)
+            // проверка на диапазон коэффициентов
+            if (Math.Abs(a) < 1e-100 || Math.Abs(b) > max_reas || Math.Abs(c) > max_reas)
             {
-                throw new ArgumentException(
-                    "Коэффициенты уравнения выходят за пределы разумного диапазона для численного решения. " +
-                    $"a={a}, b={b}, c={c}");
+                throw new ArgumentException("Коэффициенты выходят за пределы разумного диапазона для вычислений");
             }
+
+            // вычисление дискриминанта с учетом численной стабильности
+            double discriminant = b * b - 4 * a * c;
+
+            // учет погрешности вычислений с помощью eps
+            if (discriminant < -eps)
+            {
+                return false; // действительных корней нет
+            }
+
+            if (Math.Abs(discriminant) < eps)
+            {
+                // один корень (дискриминант ≈ 0)
+                double root = -b / (2 * a);
+                if (IsValidRoot(root))
+                {
+                    x1 = root;
+                    x2 = root;
+                    return true;
+                }
+                return false;
+            }
+
+            // два корня - стабильная формулу
+            double sqrtD = Math.Sqrt(discriminant);
+
+            // выбор формулы в зависимости от знака b для улучшения численной стабильности
+            if (b >= 0)
+            {
+                x1 = (-b - sqrtD) / (2 * a);
+                x2 = (2 * c) / (-b - sqrtD);
+            }
+            else
+            {
+                x1 = (2 * c) / (-b + sqrtD);
+                x2 = (-b + sqrtD) / (2 * a);
+            }
+
+            // проверка корректности вычисленных корней
+            if (IsValidRoot(x1.Value) && IsValidRoot(x2.Value))
+            {
+                return true;
+            }
+
+            x1 = null;
+            x2 = null;
+            return false;
+        }
+
+        // вычисление квадратного корня с улучшенной валидацией
+        public static double SquareRoot(double number)
+        {
+            ValidateNumber(number, nameof(number));
+
+            if (number < 0)
+                throw new ArgumentOutOfRangeException(nameof(number), number,
+                    "Квадратный корень из отрицательного числа не поддерживается");
+
+            // проверка частных случаев
+            if (Math.Abs(number) < eps) return 0;
+            if (Math.Abs(number - 1) < eps) return 1;
+
+            return Math.Sqrt(number);
+        }
+
+        private static void ValidateNumber(double number, string paramName)
+        {
+            if (double.IsNaN(number))
+                throw new ArgumentException($"{paramName} не является числом", paramName);
+
+            if (double.IsInfinity(number))
+                throw new ArgumentException($"{paramName} является бесконечностью", paramName);
+        }
+
+        private static bool IsValidRoot(double root)
+        {
+            return !double.IsInfinity(root) && !double.IsNaN(root);
+        }
+
+        private static long[] PrecomputeFactorials()
+        {
+            var factorials = new long[max_factorial + 1];
+            factorials[0] = 1;
 
             try
             {
-                double discriminant = b * b - 4 * a * c; // вычисление дискриминанта 
-
-                // учет ошибок округления для дискриминанта
-                if (discriminant < -1e-10) 
+                for (int i = 1; i <= max_factorial; i++)
                 {
-                    return false; 
-                }
-                else if (Math.Abs(discriminant) < 1e-10) 
-                {
-                    x1 = -b / (2 * a);
-                    x2 = x1;
-
-                    if (double.IsInfinity((double)x1) || double.IsNaN((double)x1))
-                        throw new ArithmeticException("Вычисленный корень уравнения некорректен");
-
-                    return true;
-                }
-                else
-                {
-                    double sqrtDiscriminant = Math.Sqrt(discriminant);
-                    x1 = (-b + sqrtDiscriminant) / (2 * a);
-                    x2 = (-b - sqrtDiscriminant) / (2 * a);
-
-                    if (double.IsInfinity((double)x1) || double.IsNaN((double)x1) ||
-                        double.IsInfinity((double)x2) || double.IsNaN((double)x2))
-                        throw new ArithmeticException("Вычисленные корни уравнения некорректны");
-
-                    return true;
+                    factorials[i] = checked(factorials[i - 1] * i);
                 }
             }
             catch (OverflowException)
             {
-                throw new ArithmeticException(
-                    "Произошло переполнение при вычислении корней квадратного уравнения. " +
-                    "Коэффициенты слишком большие.");
+                throw new InvalidOperationException("Ошибка при создании кэша факториалов");
             }
+
+            return factorials;
         }
+
     }
 }

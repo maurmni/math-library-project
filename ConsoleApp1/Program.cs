@@ -1,9 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using _1234;
+using System.Diagnostics;
+using MathLibrary;
 
 namespace ConsoleApp1
 {
@@ -11,105 +8,134 @@ namespace ConsoleApp1
     {
         static void Main(string[] args)
         {
-            Console.WriteLine("=== Демонстрация работы библиотеки ====\n");
-            double x = 10, y = 4;
+            Console.WriteLine("=== ОПТИМИЗИРОВАННАЯ МАТЕМАТИЧЕСКАЯ БИБЛИОТЕКА ===\n");
 
-            TestBasicOperations(x, y);
+            // демонстрация производительности с замерами времени
+            MeasurePerformance("Базовые операции", TestBasicOperations);
+            MeasurePerformance("Проверка простых чисел", TestPrimeNumbers);
+            MeasurePerformance("Вычисление факториалов", TestFactorial);
+            MeasurePerformance("Возведение в степень", TestPowerOperations);
+            MeasurePerformance("Квадратные уравнения", TestQuadraticEquations);
+            MeasurePerformance("Граничные случаи", TestEdgeCases);
 
-            TestPrimeNumbers();
-
-            TestFactorial();
-
-            TestPowerOperations(x, y);
-
-            TestQuadraticEquations(x, y);
-
-            TestEdgeCases();
-
-            Console.WriteLine("\nНажмите любую клавишу для выхода...");
+            Console.WriteLine("\nНажмите любую клавишу для выхода");
             Console.ReadKey();
         }
 
-        static void TestBasicOperations(double x, double y)
+        static void MeasurePerformance(string testName, Action action)
         {
-            Console.WriteLine("1. БАЗОВЫЕ АРИФМЕТИЧЕСКИЕ ОПЕРАЦИИ:");
+            var timer = Stopwatch.StartNew();
+            Console.WriteLine($"\n{testName}:");
+            Console.WriteLine(new string('─', 50));
+
+            action();
+
+            timer.Stop();
+            Console.WriteLine($"Выполнено за {timer.Elapsed.TotalMilliseconds:F3} мс\n");
+        }
+
+        static void TestBasicOperations()
+        {
+            double x = 10, y = 4;
 
             Console.WriteLine($"Сложение: {x} + {y} = {Calculator.Add(x, y)}");
             Console.WriteLine($"Вычитание: {x} - {y} = {Calculator.Subtract(x, y)}");
-            Console.WriteLine($"Умножение: {x} * {y} = {Calculator.Multiply(x, y)}");
+            Console.WriteLine($"Умножение: {x} × {y} = {Calculator.Multiply(x, y)}");
+            Console.WriteLine($"Деление: {x} / {y} = {Calculator.Divide(x, y)}");
 
+            // тест обработки ошибок
             try
             {
-                Console.WriteLine($"Деление: {x} / {y} = {Calculator.Divide(x, y)}");
-                Calculator.Divide(x, 0);
+                Calculator.Divide(5, 0);
             }
             catch (DivideByZeroException ex)
             {
-                Console.WriteLine($"Ошибка деления: {ex.Message}");
+                Console.WriteLine($"Обработка ошибки: {ex.Message}");
             }
-            Console.WriteLine();
         }
 
         static void TestPrimeNumbers()
         {
-            Console.WriteLine("2. ПРОВЕРКА ЧИСЕЛ НА ПРОСТОТУ:");
-            int[] numberToCheck = { 1, 2, 3, 4, 17, 25, 97 };
-            foreach (int number in numberToCheck)
+            int[] numbers = { 1, 2, 3, 4, 17, 25, 97, 100, 101, 9973 };
+
+            foreach (int number in numbers)
             {
                 bool isPrime = Calculator.IsPrime(number);
-                Console.WriteLine($"Число {number} является простым? -> {isPrime}");
+                Console.WriteLine($"Число {number,4} → {(isPrime ? "Простое" : "Составное")}");
             }
-
-            try
-            {
-                Calculator.IsPrime(-5);
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                Console.WriteLine($"Ошибка для -5: {ex.Message}");
-            }
-            Console.WriteLine();
         }
 
         static void TestFactorial()
         {
-            Console.WriteLine("3. ВЫЧИСЛЕНИЕ ФАКТОРИАЛА:");
-            for (int i = 0; i <= 10; i++)
+            // демонстрация быстрого доступа через кэш
+            for (int i = 0; i <= 10; i += 2)
             {
-                try
-                {
-                    Console.WriteLine($"{i}! = {Calculator.Factorial(i)}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Ошибка для {i}: {ex.Message}");
-                }
+                long result = Calculator.Factorial(i);
+                Console.WriteLine($"{i,2}! = {result,19}");
             }
 
-            try
-            {
-                Calculator.Factorial(-5);
-            }
-            catch (ArgumentOutOfRangeException ex)
-            {
-                Console.WriteLine($"Ошибка для -5: {ex.Message}");
-            }
-
+            // тест граничных значений
             try
             {
                 Calculator.Factorial(25);
             }
             catch (ArgumentOutOfRangeException ex)
             {
-                Console.WriteLine($"Ошибка для 25: {ex.Message}");
+                Console.WriteLine($"Граничное значение: {ex.Message}");
             }
-            Console.WriteLine();
         }
 
-        static void TestPowerOperations(double x, double y)
+        static void TestPowerOperations()
         {
-            Console.WriteLine("4. ВОЗВЕДЕНИЕ В СТЕПЕНЬ:");
-            Console.WriteLine($"{x} ^ {y} = {Calculator.Power(x, y)}");
+            var tests = new (double num, double pow)[]
+            {
+                (2, 3), // обычное возведение
+                (5, 0), // нулевая степень
+                (16, 0.5), // квадратный корень
+                (10, -2), // отрицательная степень
+                (2, 10) // степень 10
+            };
+
+            foreach (var (num, pow) in tests)
+            {
+                double result = Calculator.Power(num, pow);
+                Console.WriteLine($"{num,4} ^ {pow,5} = {result,15:F6}");
+            }
+        }
+
+        static void TestQuadraticEquations()
+        {
+            var equations = new (double a, double b, double c, string desc)[]
+            {
+                (1, -3, 2, "x² - 3x + 2 = 0"), // два корня
+                (1, -4, 4, "x² - 4x + 4 = 0"), // один корень
+                (1, 0, 1, "x² + 1 = 0"), // нет корней
+                (2, -11, 12, "2x² - 11x + 12 = 0") // два корня
+            };
+
+            foreach (var (a, b, c, desc) in equations)
+            {
+                bool hasRoots = Calculator.SolveQuadratic(a, b, c, out double? x1, out double? x2);
+                Console.WriteLine($"{desc,-25} → {FormatQuadraticResult(hasRoots, x1, x2)}");
+            }
+        }
+
+        static string FormatQuadraticResult(bool hasRoots, double? x1, double? x2)
+        {
+            if (!hasRoots) return "Нет действительных корней";
+            if (Math.Abs(x1.Value - x2.Value) < 1e-10)
+                return $"x = {x1:F4}";
+            return $"x₁ = {x1:F4}, x₂ = {x2:F4}";
+        }
+
+        static void TestEdgeCases()
+        {
+            Console.WriteLine("Тестирование граничных случаев:");
+
+            // тест большого простого числа
+            int largePrime = 999983;
+            bool isPrime = Calculator.IsPrime(largePrime);
+            Console.WriteLine($"Большое простое число {largePrime}: {isPrime}");
 
             try
             {
@@ -117,63 +143,17 @@ namespace ConsoleApp1
             }
             catch (ArgumentException ex)
             {
-                Console.WriteLine($"Ошибка возведения в степень: {ex.Message}");
+                Console.WriteLine($"Специальный случай: {ex.Message}");
             }
-            Console.WriteLine();
-        }
 
-        static void TestQuadraticEquations(double x, double y)
-        {
-            Console.WriteLine("5. РЕШЕНИЕ КВАДРАТНЫХ УРАВНЕНИЙ:");
-
-            Console.WriteLine("Уравнение с двумя корнями:");
-            double? root1, root2;
-            bool hasRoots = Calculator.SolveQuadratic(1, -3, 2, out root1, out root2);
-            Console.WriteLine($"x^2 - 3x + 2 = 0 -> Корни: x1 = {root1}, x2 = {root2}");
-
-            Console.WriteLine("\nУравнение с одним корнем:");
-            hasRoots = Calculator.SolveQuadratic(1, -4, 4, out root1, out root2);
-            Console.WriteLine($"x^2 - 4x + 4 = 0 -> Корень: x = {root1}");
-
-            Console.WriteLine("\nУравнение без действительных корней:");
-            hasRoots = Calculator.SolveQuadratic(1, 0, 1, out root1, out root2);
-            Console.WriteLine($"x^2 + 1 = 0 -> Действительных корней: {hasRoots}");
-
-            Console.WriteLine("\nУравнение с использованием переменных x и y:");
-            hasRoots = Calculator.SolveQuadratic(1, -(x + y), x * y, out root1, out root2);
-            Console.WriteLine($"x^2 - ({x}+{y})x + ({x}*{y}) = 0 -> Корни: x1 = {root1}, x2 = {root2}");
-            Console.WriteLine();
-        }
-
-        static void TestEdgeCases()
-        {
-            Console.WriteLine("6. ТЕСТИРОВАНИЕ ГРАНИЧНЫХ СЛУЧАЕВ:");
-
+            // проверка квадратного корня
             try
             {
-                Calculator.SolveQuadratic(0, 2, 3, out var r1, out var r2);
+                Calculator.SquareRoot(-1);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentOutOfRangeException ex)
             {
-                Console.WriteLine($"Ошибка нулевого коэффициента: {ex.Message}");
-            }
-
-            try
-            {
-                Calculator.SolveQuadratic(1e-150, 1, 1, out var r1, out var r2);
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"Ошибка с маленьким коэффициентом: {ex.Message}");
-            }
-
-            try
-            {
-                Calculator.Add(double.NaN, 5);
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"Ошибка с NaN: {ex.Message}");
+                Console.WriteLine($"Корень из отрицательного: {ex.Message}");
             }
         }
     }
